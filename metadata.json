@@ -1,0 +1,6 @@
+{
+  "name": "AndaMitra",
+  "description": "Indian Layer Poultry Farm Management app with multi-shed lifecycle tracking, Eggnix-style analytics, Feed Godam inventory, Trader Udhaar Khata, vaccination calendar, offline-first sync, and Smart Farm AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,187 @@
+{
+  "entities": {
+    "FarmProfile": {
+      "title": "FarmProfile",
+      "description": "User farm profile and language preferences synced per Google account",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "farmName": { "type": "string", "description": "Poultry farm display name" },
+        "ownerName": { "type": "string", "description": "Farm owner name" },
+        "language": { "type": "string", "description": "Selected UI language code (hi, en, hinglish)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "farmName", "language", "createdAt", "updatedAt"]
+    },
+    "CloudShed": {
+      "title": "CloudShed",
+      "description": "Layer poultry shed and flock lifecycle record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "name": { "type": "string" },
+        "breed": { "type": "string" },
+        "hatchDateEpochDay": { "type": "integer" },
+        "initialBirds": { "type": "integer" },
+        "currentLiveBirds": { "type": "integer" },
+        "birdPurchaseCostInr": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "localId", "name", "breed", "hatchDateEpochDay", "initialBirds", "currentLiveBirds", "birdPurchaseCostInr", "isActive", "createdAt", "updatedAt"]
+    },
+    "CloudDailyLog": {
+      "title": "CloudDailyLog",
+      "description": "Daily egg production, feed consumption, and mortality record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "shedId": { "type": "integer" },
+        "dateEpochDay": { "type": "integer" },
+        "goodEggsTotal": { "type": "integer" },
+        "crackedEggs": { "type": "integer" },
+        "smallEggs": { "type": "integer" },
+        "feedBagsConsumed": { "type": "number" },
+        "mortalityCount": { "type": "integer" },
+        "waterLiters": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "localId", "shedId", "dateEpochDay", "goodEggsTotal", "crackedEggs", "smallEggs", "feedBagsConsumed", "mortalityCount", "waterLiters", "notes", "createdAt", "updatedAt"]
+    },
+    "CloudFeedTx": {
+      "title": "CloudFeedTx",
+      "description": "Feed godam stock addition or consumption transaction",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "dateEpochDay": { "type": "integer" },
+        "feedType": { "type": "string" },
+        "deltaKg": { "type": "number" },
+        "costInr": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "localId", "dateEpochDay", "feedType", "deltaKg", "costInr", "notes", "createdAt", "updatedAt"]
+    },
+    "CloudEggSale": {
+      "title": "CloudEggSale",
+      "description": "Egg sale and trader udhaar khata entry",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "dateEpochDay": { "type": "integer" },
+        "traderName": { "type": "string" },
+        "traderPhone": { "type": "string" },
+        "eggGrade": { "type": "string" },
+        "petiCount": { "type": "integer" },
+        "trayCount": { "type": "integer" },
+        "looseCount": { "type": "integer" },
+        "totalEggs": { "type": "integer" },
+        "rateType": { "type": "string" },
+        "rateInr": { "type": "number" },
+        "totalBillInr": { "type": "number" },
+        "amountPaidInr": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "localId", "dateEpochDay", "traderName", "traderPhone", "eggGrade", "petiCount", "trayCount", "looseCount", "totalEggs", "rateType", "rateInr", "totalBillInr", "amountPaidInr", "notes", "createdAt", "updatedAt"]
+    },
+    "CloudTraderPayment": {
+      "title": "CloudTraderPayment",
+      "description": "Trader udhaar payment settlement record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "traderName": { "type": "string" },
+        "dateEpochDay": { "type": "integer" },
+        "amountInr": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "localId", "traderName", "dateEpochDay", "amountInr", "notes", "createdAt", "updatedAt"]
+    },
+    "CloudExpense": {
+      "title": "CloudExpense",
+      "description": "Farm expense record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "dateEpochDay": { "type": "integer" },
+        "category": { "type": "string" },
+        "amountInr": { "type": "number" },
+        "feedBagsPurchased": { "type": "number" },
+        "feedType": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "localId", "dateEpochDay", "category", "amountInr", "feedBagsPurchased", "feedType", "description", "createdAt", "updatedAt"]
+    },
+    "CloudVaccination": {
+      "title": "CloudVaccination",
+      "description": "Layer vaccination and deworming reminder",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "localId": { "type": "integer" },
+        "shedId": { "type": "integer" },
+        "title": { "type": "string" },
+        "vaccineDetails": { "type": "string" },
+        "dueDateEpochDay": { "type": "integer" },
+        "targetWeek": { "type": "integer" },
+        "isCompleted": { "type": "boolean" },
+        "isCustom": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "localId", "shedId", "title", "vaccineDetails", "dueDateEpochDay", "targetWeek", "isCompleted", "isCustom", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/FarmProfile" },
+      "description": "Authenticated user's farm profile"
+    },
+    "/users/{userId}/sheds/{shedId}": {
+      "schema": { "$ref": "#/entities/CloudShed" },
+      "description": "User's poultry sheds"
+    },
+    "/users/{userId}/daily_logs/{logId}": {
+      "schema": { "$ref": "#/entities/CloudDailyLog" },
+      "description": "User's daily farm logs"
+    },
+    "/users/{userId}/feed_tx/{txId}": {
+      "schema": { "$ref": "#/entities/CloudFeedTx" },
+      "description": "User's feed godam transactions"
+    },
+    "/users/{userId}/egg_sales/{saleId}": {
+      "schema": { "$ref": "#/entities/CloudEggSale" },
+      "description": "User's egg sales and trader udhaar entries"
+    },
+    "/users/{userId}/trader_payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/CloudTraderPayment" },
+      "description": "User's trader payment records"
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/CloudExpense" },
+      "description": "User's farm expenses"
+    },
+    "/users/{userId}/vaccinations/{vacId}": {
+      "schema": { "$ref": "#/entities/CloudVaccination" },
+      "description": "User's vaccination schedule entries"
+    }
+  }
+}

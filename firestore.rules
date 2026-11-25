@@ -1,0 +1,261 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default-deny all unspecified paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidServerTimestampsOnCreate(data) {
+      return data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidServerTimestampsOnUpdate(data) {
+      return data.createdAt == existing().createdAt &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFarmProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.farmName is string && data.farmName.size() >= 1 && data.farmName.size() <= 100 &&
+             (!('ownerName' in data) || (data.ownerName is string && data.ownerName.size() <= 100)) &&
+             data.language is string && data.language.size() >= 2 && data.language.size() <= 16;
+    }
+
+    function isValidCloudShed(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.localId is int && data.localId >= 0 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.breed is string && data.breed.size() >= 1 && data.breed.size() <= 40 &&
+             data.hatchDateEpochDay is int &&
+             data.initialBirds is int && data.initialBirds >= 0 &&
+             data.currentLiveBirds is int && data.currentLiveBirds >= 0 &&
+             data.birdPurchaseCostInr is number && data.birdPurchaseCostInr >= 0 &&
+             data.isActive is bool;
+    }
+
+    function isValidCloudDailyLog(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.localId is int && data.localId >= 0 &&
+             data.shedId is int &&
+             data.dateEpochDay is int &&
+             data.goodEggsTotal is int && data.goodEggsTotal >= 0 &&
+             data.crackedEggs is int && data.crackedEggs >= 0 &&
+             data.smallEggs is int && data.smallEggs >= 0 &&
+             data.feedBagsConsumed is number && data.feedBagsConsumed >= 0 &&
+             data.mortalityCount is int && data.mortalityCount >= 0 &&
+             data.waterLiters is number && data.waterLiters >= 0 &&
+             data.notes is string && data.notes.size() <= 500;
+    }
+
+    function isValidCloudFeedTx(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.localId is int && data.localId >= 0 &&
+             data.dateEpochDay is int &&
+             data.feedType is string && data.feedType.size() >= 1 && data.feedType.size() <= 80 &&
+             data.deltaKg is number &&
+             data.costInr is number && data.costInr >= 0 &&
+             data.notes is string && data.notes.size() <= 500;
+    }
+
+    function isValidCloudEggSale(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.localId is int && data.localId >= 0 &&
+             data.dateEpochDay is int &&
+             data.traderName is string && data.traderName.size() >= 1 && data.traderName.size() <= 100 &&
+             data.traderPhone is string && data.traderPhone.size() <= 30 &&
+             data.eggGrade is string && data.eggGrade.size() >= 1 && data.eggGrade.size() <= 30 &&
+             data.petiCount is int && data.petiCount >= 0 &&
+             data.trayCount is int && data.trayCount >= 0 &&
+             data.looseCount is int && data.looseCount >= 0 &&
+             data.totalEggs is int && data.totalEggs >= 0 &&
+             data.rateType is string && data.rateType.size() >= 1 && data.rateType.size() <= 30 &&
+             data.rateInr is number && data.rateInr >= 0 &&
+             data.totalBillInr is number && data.totalBillInr >= 0 &&
+             data.amountPaidInr is number && data.amountPaidInr >= 0 &&
+             data.notes is string && data.notes.size() <= 500;
+    }
+
+    function isValidCloudTraderPayment(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.localId is int && data.localId >= 0 &&
+             data.traderName is string && data.traderName.size() >= 1 && data.traderName.size() <= 100 &&
+             data.dateEpochDay is int &&
+             data.amountInr is number && data.amountInr >= 0 &&
+             data.notes is string && data.notes.size() <= 500;
+    }
+
+    function isValidCloudExpense(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.localId is int && data.localId >= 0 &&
+             data.dateEpochDay is int &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.amountInr is number && data.amountInr >= 0 &&
+             data.feedBagsPurchased is number && data.feedBagsPurchased >= 0 &&
+             data.feedType is string && data.feedType.size() <= 80 &&
+             data.description is string && data.description.size() <= 500;
+    }
+
+    function isValidCloudVaccination(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.localId is int && data.localId >= 0 &&
+             data.shedId is int &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+             data.vaccineDetails is string && data.vaccineDetails.size() <= 500 &&
+             data.dueDateEpochDay is int &&
+             data.targetWeek is int && data.targetWeek >= 0 &&
+             data.isCompleted is bool &&
+             data.isCustom is bool;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'farmName', 'language', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'farmName', 'ownerName', 'language', 'createdAt', 'updatedAt']) &&
+                       isValidServerTimestampsOnCreate(incoming()) &&
+                       isValidFarmProfile(incoming());
+      allow update: if isOwner(userId) && isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       isValidServerTimestampsOnUpdate(incoming()) &&
+                       isValidFarmProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['farmName', 'ownerName', 'language', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /sheds/{shedId} {
+        allow get: if isOwner(userId) && isValidId(shedId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(shedId) &&
+                         incoming().keys().hasAll(['userId', 'localId', 'name', 'breed', 'hatchDateEpochDay', 'initialBirds', 'currentLiveBirds', 'birdPurchaseCostInr', 'isActive', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'localId', 'name', 'breed', 'hatchDateEpochDay', 'initialBirds', 'currentLiveBirds', 'birdPurchaseCostInr', 'isActive', 'createdAt', 'updatedAt']) &&
+                         isValidServerTimestampsOnCreate(incoming()) &&
+                         isValidCloudShed(incoming());
+        allow update: if isOwner(userId) && isValidId(shedId) &&
+                         incoming().userId == existing().userId &&
+                         isValidServerTimestampsOnUpdate(incoming()) &&
+                         isValidCloudShed(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['localId', 'name', 'breed', 'hatchDateEpochDay', 'initialBirds', 'currentLiveBirds', 'birdPurchaseCostInr', 'isActive', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(shedId);
+      }
+
+      match /daily_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(logId) &&
+                         incoming().keys().hasAll(['userId', 'localId', 'shedId', 'dateEpochDay', 'goodEggsTotal', 'crackedEggs', 'smallEggs', 'feedBagsConsumed', 'mortalityCount', 'waterLiters', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'localId', 'shedId', 'dateEpochDay', 'goodEggsTotal', 'crackedEggs', 'smallEggs', 'feedBagsConsumed', 'mortalityCount', 'waterLiters', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidServerTimestampsOnCreate(incoming()) &&
+                         isValidCloudDailyLog(incoming());
+        allow update: if isOwner(userId) && isValidId(logId) &&
+                         incoming().userId == existing().userId &&
+                         isValidServerTimestampsOnUpdate(incoming()) &&
+                         isValidCloudDailyLog(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['localId', 'shedId', 'dateEpochDay', 'goodEggsTotal', 'crackedEggs', 'smallEggs', 'feedBagsConsumed', 'mortalityCount', 'waterLiters', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /feed_tx/{txId} {
+        allow get: if isOwner(userId) && isValidId(txId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(txId) &&
+                         incoming().keys().hasAll(['userId', 'localId', 'dateEpochDay', 'feedType', 'deltaKg', 'costInr', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'localId', 'dateEpochDay', 'feedType', 'deltaKg', 'costInr', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidServerTimestampsOnCreate(incoming()) &&
+                         isValidCloudFeedTx(incoming());
+        allow update: if isOwner(userId) && isValidId(txId) &&
+                         incoming().userId == existing().userId &&
+                         isValidServerTimestampsOnUpdate(incoming()) &&
+                         isValidCloudFeedTx(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['localId', 'dateEpochDay', 'feedType', 'deltaKg', 'costInr', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(txId);
+      }
+
+      match /egg_sales/{saleId} {
+        allow get: if isOwner(userId) && isValidId(saleId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(saleId) &&
+                         incoming().keys().hasAll(['userId', 'localId', 'dateEpochDay', 'traderName', 'traderPhone', 'eggGrade', 'petiCount', 'trayCount', 'looseCount', 'totalEggs', 'rateType', 'rateInr', 'totalBillInr', 'amountPaidInr', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'localId', 'dateEpochDay', 'traderName', 'traderPhone', 'eggGrade', 'petiCount', 'trayCount', 'looseCount', 'totalEggs', 'rateType', 'rateInr', 'totalBillInr', 'amountPaidInr', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidServerTimestampsOnCreate(incoming()) &&
+                         isValidCloudEggSale(incoming());
+        allow update: if isOwner(userId) && isValidId(saleId) &&
+                         incoming().userId == existing().userId &&
+                         isValidServerTimestampsOnUpdate(incoming()) &&
+                         isValidCloudEggSale(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['localId', 'dateEpochDay', 'traderName', 'traderPhone', 'eggGrade', 'petiCount', 'trayCount', 'looseCount', 'totalEggs', 'rateType', 'rateInr', 'totalBillInr', 'amountPaidInr', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(saleId);
+      }
+
+      match /trader_payments/{paymentId} {
+        allow get: if isOwner(userId) && isValidId(paymentId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(paymentId) &&
+                         incoming().keys().hasAll(['userId', 'localId', 'traderName', 'dateEpochDay', 'amountInr', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'localId', 'traderName', 'dateEpochDay', 'amountInr', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidServerTimestampsOnCreate(incoming()) &&
+                         isValidCloudTraderPayment(incoming());
+        allow update: if isOwner(userId) && isValidId(paymentId) &&
+                         incoming().userId == existing().userId &&
+                         isValidServerTimestampsOnUpdate(incoming()) &&
+                         isValidCloudTraderPayment(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['localId', 'traderName', 'dateEpochDay', 'amountInr', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(paymentId);
+      }
+
+      match /expenses/{expenseId} {
+        allow get: if isOwner(userId) && isValidId(expenseId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(expenseId) &&
+                         incoming().keys().hasAll(['userId', 'localId', 'dateEpochDay', 'category', 'amountInr', 'feedBagsPurchased', 'feedType', 'description', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'localId', 'dateEpochDay', 'category', 'amountInr', 'feedBagsPurchased', 'feedType', 'description', 'createdAt', 'updatedAt']) &&
+                         isValidServerTimestampsOnCreate(incoming()) &&
+                         isValidCloudExpense(incoming());
+        allow update: if isOwner(userId) && isValidId(expenseId) &&
+                         incoming().userId == existing().userId &&
+                         isValidServerTimestampsOnUpdate(incoming()) &&
+                         isValidCloudExpense(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['localId', 'dateEpochDay', 'category', 'amountInr', 'feedBagsPurchased', 'feedType', 'description', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(expenseId);
+      }
+
+      match /vaccinations/{vacId} {
+        allow get: if isOwner(userId) && isValidId(vacId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(vacId) &&
+                         incoming().keys().hasAll(['userId', 'localId', 'shedId', 'title', 'vaccineDetails', 'dueDateEpochDay', 'targetWeek', 'isCompleted', 'isCustom', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'localId', 'shedId', 'title', 'vaccineDetails', 'dueDateEpochDay', 'targetWeek', 'isCompleted', 'isCustom', 'createdAt', 'updatedAt']) &&
+                         isValidServerTimestampsOnCreate(incoming()) &&
+                         isValidCloudVaccination(incoming());
+        allow update: if isOwner(userId) && isValidId(vacId) &&
+                         incoming().userId == existing().userId &&
+                         isValidServerTimestampsOnUpdate(incoming()) &&
+                         isValidCloudVaccination(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['localId', 'shedId', 'title', 'vaccineDetails', 'dueDateEpochDay', 'targetWeek', 'isCompleted', 'isCustom', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(vacId);
+      }
+    }
+  }
+}
