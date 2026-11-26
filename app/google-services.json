@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "481372779953",
+    "project_id": "andamitra",
+    "storage_bucket": "andamitra.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:481372779953:android:c48a9f0b8f24150b37f990",
+        "android_client_info": {
+          "package_name": "com.aistudio.andamitra.k7h2px"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "481372779953-r30eihcisajq7lno8v6gpa8sifn67m08.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.andamitra.k7h2px",
+            "certificate_hash": "9fe54aa6299e955231409956799c3ba5563b040e"
+          }
+        },
+        {
+          "client_id": "481372779953-1rk3e7hvmiikp95a12glrjp55fucohbf.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCxbs_bWiDy2GOkbkOsDm5Z3bvm83G236E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "481372779953-1rk3e7hvmiikp95a12glrjp55fucohbf.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
