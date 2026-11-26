@@ -25,29 +25,31 @@ jobs:
 
       - name: Build Debug APK
         run: |
-          SETTINGS_FILE=$(find "$GITHUB_WORKSPACE" -name "settings.gradle*" -not -path "*/.*" | head -n 1)
-          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
-          cd "$PROJECT_DIR"
+          TARGET_APP="/home/runner/work/AndaMitra-/AndaMitra-/app"
+          PROJECT_DIR="/home/runner/work/AndaMitra-/AndaMitra-"
 
-          # Agar google-services.json root app/ me upload hui hai toh yahan le aao
-          if [ -f "$GITHUB_WORKSPACE/app/google-services.json" ] && [ "$GITHUB_WORKSPACE" != "$PROJECT_DIR" ]; then
-            cp "$GITHUB_WORKSPACE/app/google-services.json" app/google-services.json
+          # Poore repo me jahan bhi google-services.json upload hui hai use exact target par lao
+          UPLOADED_JSON=$(find "$GITHUB_WORKSPACE" -name "google-services.json" | head -n 1)
+          if [ -n "$UPLOADED_JSON" ] && [ "$UPLOADED_JSON" != "$TARGET_APP/google-services.json" ]; then
+            cp -f "$UPLOADED_JSON" "$TARGET_APP/google-services.json"
           fi
 
-          # Asli google-services.json me package name auto-fix karo
+          # File ke andar exact package name set karo
           python3 -c '
           import json
-          path = "app/google-services.json"
+          path = "/home/runner/work/AndaMitra-/AndaMitra-/app/google-services.json"
           with open(path) as f: data = json.load(f)
           data["client"][0]["client_info"]["android_client_info"]["package_name"] = "com.aistudio.andamitra.k7h2px"
           with open(path, "w") as f: json.dump(data, f, indent=2)
           '
 
-          rm -f debug.keystore
-          keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          echo "================ NEW SHA-1 FINGERPRINT ================"
+          cd "$PROJECT_DIR"
+          if [ ! -f debug.keystore ]; then
+            keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          echo "================ YOUR SHA-1 FINGERPRINT ================"
           keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep SHA1
-          echo "======================================================="
+          echo "========================================================"
 
           gradle assembleDebug --no-configuration-cache
 
