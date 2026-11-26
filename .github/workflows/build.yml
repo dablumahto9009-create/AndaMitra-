@@ -27,6 +27,32 @@ jobs:
         run: |
           cd "/home/runner/work/AndaMitra-/AndaMitra-"
 
+          # Asli google-services.json ko safe rakhte hue exact applicationId match karein
+          python3 -c '
+          import json, re, glob
+
+          pkg = "com.aistudio.andamitra.k7h2px"
+          for gfile in glob.glob("app/build.gradle*"):
+            txt = open(gfile).read()
+            m = re.search(r"applicationId\s*[=\s]\s*[\"\x27]([^\"\x27]+)[\"\x27]", txt)
+            if m:
+              pkg = m.group(1)
+              break
+
+          with open("app/google-services.json") as f:
+            data = json.load(f)
+
+          for c in data.get("client", []):
+            if "client_info" in c and "android_client_info" in c["client_info"]:
+              c["client_info"]["android_client_info"]["package_name"] = pkg
+            for oc in c.get("oauth_client", []):
+              if "android_info" in oc:
+                oc["android_info"]["package_name"] = pkg
+
+          with open("app/google-services.json", "w") as f:
+            json.dump(data, f, indent=2)
+          '
+
           rm -f debug.keystore
           keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           echo "=== FINAL SHA-1 FINGERPRINT ==="
