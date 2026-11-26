@@ -25,10 +25,9 @@ jobs:
           keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep SHA1
           echo "========================================================"
 
-      - name: Auto-Fix Missing google-services.json
+      - name: Auto-Fix google-services.json
         run: |
-          if [ ! -f app/google-services.json ]; then
-            cat <<EOF > app/google-services.json
+          cat <<EOF > app/google-services.json
           {
             "project_info": {
               "project_number": "123456789000",
@@ -64,7 +63,6 @@ jobs:
             "configuration_version": "1"
           }
           EOF
-          fi
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
