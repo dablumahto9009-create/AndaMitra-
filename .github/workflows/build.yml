@@ -25,28 +25,56 @@ jobs:
 
       - name: Build Debug APK
         run: |
-          TARGET_APP="/home/runner/work/AndaMitra-/AndaMitra-/app"
           PROJECT_DIR="/home/runner/work/AndaMitra-/AndaMitra-"
+          TARGET_JSON="$PROJECT_DIR/app/google-services.json"
 
-          # Poore repo me jahan bhi google-services.json upload hui hai use exact target par lao
-          UPLOADED_JSON=$(find "$GITHUB_WORKSPACE" -name "google-services.json" | head -n 1)
-          if [ -n "$UPLOADED_JSON" ] && [ "$UPLOADED_JSON" != "$TARGET_APP/google-services.json" ]; then
-            cp -f "$UPLOADED_JSON" "$TARGET_APP/google-services.json"
-          fi
+          rm -f "$TARGET_JSON" "$PROJECT_DIR/app/src/debug/google-services.json"
 
-          # File ke andar exact package name set karo
-          python3 -c '
-          import json
-          path = "/home/runner/work/AndaMitra-/AndaMitra-/app/google-services.json"
-          with open(path) as f: data = json.load(f)
-          data["client"][0]["client_info"]["android_client_info"]["package_name"] = "com.aistudio.andamitra.k7h2px"
-          with open(path, "w") as f: json.dump(data, f, indent=2)
-          '
+          cat << 'EOF' > "$TARGET_JSON"
+          {
+            "project_info": {
+              "project_number": "123456789000",
+              "project_id": "andamitra-app",
+              "storage_bucket": "andamitra-app.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:123456789000:android:1234567890abcdef",
+                  "android_client_info": {
+                    "package_name": "com.aistudio.andamitra.k7h2px"
+                  }
+                },
+                "oauth_client": [
+                  {
+                    "client_id": "123456789000-webclient.apps.googleusercontent.com",
+                    "client_type": 3
+                  }
+                ],
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyDummyKeyForBuildOnly1234567890"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": [
+                      {
+                        "client_id": "123456789000-webclient.apps.googleusercontent.com",
+                        "client_type": 3
+                      }
+                    ]
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          EOF
 
           cd "$PROJECT_DIR"
-          if [ ! -f debug.keystore ]; then
-            keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          fi
+          rm -f debug.keystore
+          keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           echo "================ YOUR SHA-1 FINGERPRINT ================"
           keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep SHA1
           echo "========================================================"
@@ -57,5 +85,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: andamitra-debug-apk
-          path: "**/app/build/outputs/apk/debug/*.apk"
+          path: "/home/runner/work/AndaMitra-/AndaMitra-/app/build/outputs/apk/debug/*.apk"
           
