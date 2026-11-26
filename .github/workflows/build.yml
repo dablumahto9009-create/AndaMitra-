@@ -18,16 +18,18 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      - name: Generate Keystore & Print SHA-1
+      - name: Generate Keystore & Auto-Fix google-services.json
         run: |
-          keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          APP_DIR=$(find . -maxdepth 3 -type d -name "app" | head -n 1)
+          ROOT_DIR=$(dirname "$APP_DIR")
+          echo "Found App Dir: $APP_DIR | Root Dir: $ROOT_DIR"
+
+          keytool -genkey -v -keystore "$ROOT_DIR/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           echo "================ YOUR SHA-1 FINGERPRINT ================"
-          keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep SHA1
+          keytool -list -v -keystore "$ROOT_DIR/debug.keystore" -storepass android -alias androiddebugkey | grep SHA1
           echo "========================================================"
 
-      - name: Auto-Fix google-services.json
-        run: |
-          cat <<EOF > app/google-services.json
+          cat <<EOF > "$APP_DIR/google-services.json"
           {
             "project_info": {
               "project_number": "123456789000",
@@ -70,13 +72,17 @@ jobs:
           gradle-version: '9.3.1'
 
       - name: Build Debug & Release APK
-        run: gradle assembleDebug assembleRelease
+        run: |
+          APP_DIR=$(find . -maxdepth 3 -type d -name "app" | head -n 1)
+          ROOT_DIR=$(dirname "$APP_DIR")
+          cd "$ROOT_DIR"
+          gradle assembleDebug assembleRelease
 
       - name: Upload APK & Keystore
         uses: actions/upload-artifact@v4
         with:
           name: andamitra-apk
           path: |
-            app/build/outputs/apk/**/*.apk
-            debug.keystore
+            **/app/build/outputs/apk/**/*.apk
+            **/debug.keystore
             
