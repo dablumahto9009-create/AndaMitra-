@@ -28,12 +28,22 @@ jobs:
           PROJECT_DIR="/home/runner/work/AndaMitra-/AndaMitra-"
           cd "$PROJECT_DIR"
 
-          # Purani saari google-services.json files hatayein
           find . -name "google-services.json" -delete
 
-          # Python se 100% valid JSON likhein (no YAML space issue)
           python3 -c '
-          import json
+          import json, re, glob
+
+          # build.gradle.kts se exact applicationId nikaalein
+          pkg = "com.aistudio.andamitra.k7h2px"
+          for gfile in glob.glob("app/build.gradle*"):
+            txt = open(gfile).read()
+            m = re.search(r"applicationId\s*[=\s]\s*[\"\x27]([^\"\x27]+)[\"\x27]", txt)
+            if m:
+              pkg = m.group(1)
+              break
+
+          print("EXACT GRADLE APPLICATION ID:", repr(pkg))
+
           data = {
             "project_info": {
               "project_number": "123456789000",
@@ -45,7 +55,7 @@ jobs:
                 "client_info": {
                   "mobilesdk_app_id": "1:123456789000:android:1234567890abcdef",
                   "android_client_info": {
-                    "package_name": "com.aistudio.andamitra.k7h2px"
+                    "package_name": pkg
                   }
                 },
                 "oauth_client": [
@@ -72,15 +82,12 @@ jobs:
             json.dump(data, f, indent=2)
           '
 
-          echo "=== VERIFYING JSON FILE ==="
-          cat app/google-services.json
-
           rm -f debug.keystore
           keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           echo "=== YOUR SHA-1 FINGERPRINT ==="
           keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep SHA1
 
-          gradle assembleDebug --no-daemon --no-configuration-cache --rerun-tasks
+          gradle assembleDebug --no-daemon --no-configuration-cache
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
