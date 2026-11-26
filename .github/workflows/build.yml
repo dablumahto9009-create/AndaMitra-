@@ -25,12 +25,8 @@ jobs:
 
       - name: Build Debug APK
         run: |
-          PROJECT_DIR="/home/runner/work/AndaMitra-/AndaMitra-"
+          cd "/home/runner/work/AndaMitra-/AndaMitra-"
 
-          # Bahar wale app/ folder se aapki asli google-services.json ko asli project folder me copy karein
-          cp -f "$GITHUB_WORKSPACE/app/google-services.json" "$PROJECT_DIR/app/google-services.json"
-
-          cd "$PROJECT_DIR"
           rm -f debug.keystore
           keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           echo "=== FINAL SHA-1 FINGERPRINT ==="
