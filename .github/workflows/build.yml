@@ -20,12 +20,11 @@ jobs:
 
       - name: Fix Keystore & google-services.json
         run: |
-          mkdir -p AndaMitra-/app
-          rm -f AndaMitra-/debug.keystore AndaMitra-/app/google-services.json
-          keytool -genkey -v -keystore AndaMitra-/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          rm -f debug.keystore app/google-services.json
+          keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           echo "=== SHA-1 ==="
-          keytool -list -v -keystore AndaMitra-/debug.keystore -storepass android -alias androiddebugkey | grep SHA1
-          printf '%s\n' '{"project_info":{"project_number":"123456789000","project_id":"andamitra-temp","storage_bucket":"andamitra-temp.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789000:android:1234567890abcdef","android_client_info":{"package_name":"com.aistudio.andamitra.k7h2px"}},"oauth_client":[{"client_id":"123456789000-placeholder.apps.googleusercontent.com","client_type":3}],"api_key":[{"current_key":"AIzaSyDummyKeyForBuildOnly1234567890"}],"services":{"appinvite_service":{"other_platform_oauth_client":[]}}}],"configuration_version":"1"}' > AndaMitra-/app/google-services.json
+          keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep SHA1
+          printf '%s\n' '{"project_info":{"project_number":"123456789000","project_id":"andamitra-temp","storage_bucket":"andamitra-temp.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789000:android:1234567890abcdef","android_client_info":{"package_name":"com.aistudio.andamitra.k7h2px"}},"oauth_client":[{"client_id":"123456789000-placeholder.apps.googleusercontent.com","client_type":3}],"api_key":[{"current_key":"AIzaSyDummyKeyForBuildOnly1234567890"}],"services":{"appinvite_service":{"other_platform_oauth_client":[]}}}],"configuration_version":"1"}' > app/google-services.json
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -33,12 +32,11 @@ jobs:
           gradle-version: '9.3.1'
 
       - name: Build Debug APK
-        working-directory: AndaMitra-
         run: gradle assembleDebug --no-configuration-cache
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: andamitra-debug-apk
-          path: AndaMitra-/app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/*.apk
           
