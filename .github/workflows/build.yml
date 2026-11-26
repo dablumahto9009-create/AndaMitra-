@@ -26,12 +26,15 @@ jobs:
       - name: Build Debug APK
         run: |
           PROJECT_DIR="/home/runner/work/AndaMitra-/AndaMitra-"
-          TARGET_JSON="$PROJECT_DIR/app/google-services.json"
+          cd "$PROJECT_DIR"
 
-          rm -f "$TARGET_JSON" "$PROJECT_DIR/app/src/debug/google-services.json"
+          # Purani saari google-services.json files hatayein
+          find . -name "google-services.json" -delete
 
-          cat << 'EOF' > "$TARGET_JSON"
-          {
+          # Python se 100% valid JSON likhein (no YAML space issue)
+          python3 -c '
+          import json
+          data = {
             "project_info": {
               "project_number": "123456789000",
               "project_id": "andamitra-app",
@@ -58,28 +61,26 @@ jobs:
                 ],
                 "services": {
                   "appinvite_service": {
-                    "other_platform_oauth_client": [
-                      {
-                        "client_id": "123456789000-webclient.apps.googleusercontent.com",
-                        "client_type": 3
-                      }
-                    ]
+                    "other_platform_oauth_client": []
                   }
                 }
               }
             ],
             "configuration_version": "1"
           }
-          EOF
+          with open("app/google-services.json", "w") as f:
+            json.dump(data, f, indent=2)
+          '
 
-          cd "$PROJECT_DIR"
+          echo "=== VERIFYING JSON FILE ==="
+          cat app/google-services.json
+
           rm -f debug.keystore
           keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          echo "================ YOUR SHA-1 FINGERPRINT ================"
+          echo "=== YOUR SHA-1 FINGERPRINT ==="
           keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep SHA1
-          echo "========================================================"
 
-          gradle assembleDebug --no-configuration-cache
+          gradle assembleDebug --no-daemon --no-configuration-cache --rerun-tasks
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
