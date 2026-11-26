@@ -29,6 +29,20 @@ jobs:
           PROJECT_DIR=$(dirname "$SETTINGS_FILE")
           cd "$PROJECT_DIR"
 
+          # Agar google-services.json root app/ me upload hui hai toh yahan le aao
+          if [ -f "$GITHUB_WORKSPACE/app/google-services.json" ] && [ "$GITHUB_WORKSPACE" != "$PROJECT_DIR" ]; then
+            cp "$GITHUB_WORKSPACE/app/google-services.json" app/google-services.json
+          fi
+
+          # Asli google-services.json me package name auto-fix karo
+          python3 -c '
+          import json
+          path = "app/google-services.json"
+          with open(path) as f: data = json.load(f)
+          data["client"][0]["client_info"]["android_client_info"]["package_name"] = "com.aistudio.andamitra.k7h2px"
+          with open(path, "w") as f: json.dump(data, f, indent=2)
+          '
+
           rm -f debug.keystore
           keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           echo "================ NEW SHA-1 FINGERPRINT ================"
