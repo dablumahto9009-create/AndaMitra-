@@ -33,7 +33,8 @@ jobs:
           gradle assembleDebug --no-daemon --no-configuration-cache
 
           echo "================ REAL APK SHA-1 ================"
-          keytool -printcert -jarfile app/build/outputs/apk/debug/app-debug.apk | grep -i "SHA1:"
+          APK_FILE=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          keytool -printcert -jarfile "$APK_FILE" | grep -i "SHA1:" || true
           echo "================================================"
 
       - name: Upload Debug APK v1.2
