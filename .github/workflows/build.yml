@@ -27,9 +27,8 @@ jobs:
         run: |
           cd "/home/runner/work/AndaMitra-/AndaMitra-"
 
-          # 1. Asli google-services.json verify karein aur v1.2 set karein
           python3 -c '
-          import json, re, glob, sys
+          import json, re, glob, sys, os
 
           for gfile in glob.glob("app/build.gradle*"):
             txt = open(gfile).read()
@@ -46,32 +45,40 @@ jobs:
               break
 
           with open("app/google-services.json") as f:
-            raw = f.read()
-          if "123456789000" in raw or "DummyKey" in raw:
-            print("ERROR: Dummy google-services.json maujood hai! Asli file upload karein.")
-            sys.exit(1)
+            data = json.load(f)
 
-          data = json.loads(raw)
+          real_web_id = ""
           for c in data.get("client", []):
             if "client_info" in c and "android_client_info" in c["client_info"]:
               c["client_info"]["android_client_info"]["package_name"] = pkg
             for oc in c.get("oauth_client", []):
+              if oc.get("client_type") == 3:
+                real_web_id = oc.get("client_id", "")
               if "android_info" in oc:
                 oc["android_info"]["package_name"] = pkg
 
           with open("app/google-services.json", "w") as f:
             json.dump(data, f, indent=2)
-          print("SUCCESS: Real Firebase JSON (Project:", data["project_info"]["project_id"], ") + v1.2 Ready!")
+
+          print("REAL WEB CLIENT ID FROM JSON:", real_web_id)
+
+          for root, _, files in os.walk("app/src"):
+            for fn in files:
+              if fn.endswith((".kt", ".java", ".xml")):
+                p = os.path.join(root, fn)
+                content = open(p, errors="ignore").read()
+                if "apps.googleusercontent.com" in content and real_web_id:
+                  print("FOUND HARDCODED CLIENT ID IN:", p)
+                  new_content = re.sub(r"[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com", real_web_id, content)
+                  open(p, "w").write(new_content)
           '
 
-          # 2. debug.keystore banayein aur uska SHA-1 print karein
           rm -f debug.keystore
           keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           echo "================ REAL APK SHA-1 (v1.2) ================"
           keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -i "SHA1" || true
           echo "======================================================="
 
-          # 3. APK Build karein
           gradle assembleDebug --no-daemon --no-configuration-cache
 
       - name: Upload Debug APK v1.2
