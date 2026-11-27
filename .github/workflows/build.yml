@@ -64,17 +64,15 @@ jobs:
           print("SUCCESS: Real Firebase JSON (Project:", data["project_info"]["project_id"], ") + v1.2 Ready!")
           '
 
-          # 2. debugConfig ke liye exact jagah par debug.keystore banayein
+          # 2. debug.keystore banayein aur uska SHA-1 print karein
           rm -f debug.keystore
           keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          echo "================ REAL APK SHA-1 (v1.2) ================"
+          keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -i "SHA1" || true
+          echo "======================================================="
 
           # 3. APK Build karein
           gradle assembleDebug --no-daemon --no-configuration-cache
-
-          # 4. Bane hue asli APK ka exact SHA-1 print karein
-          echo "================ REAL APK SHA-1 (v1.2) ================"
-          keytool -printcert -jarfile app/build/outputs/apk/debug/app-debug.apk | grep SHA1
-          echo "======================================================="
 
       - name: Upload Debug APK v1.2
         uses: actions/upload-artifact@v4
