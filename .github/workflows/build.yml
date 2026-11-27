@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK v1.2
 
 on:
   push:
@@ -23,14 +23,22 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Build Debug APK
+      - name: Build Debug APK v1.2
         run: |
           cd "/home/runner/work/AndaMitra-/AndaMitra-"
 
-          # Asli google-services.json ko safe rakhte hue exact applicationId match karein
+          # Dummy JSON hatayein aur asli Firebase JSON verify + v1.2 update karein
           python3 -c '
-          import json, re, glob
+          import json, re, glob, sys
 
+          # 1. App version ko v1.2 par update karein
+          for gfile in glob.glob("app/build.gradle*"):
+            txt = open(gfile).read()
+            txt = re.sub(r"versionName\s*=?\s*[\"\x27][^\"\x27]+[\"\x27]", "versionName = \"1.2\"", txt)
+            txt = re.sub(r"versionCode\s*=?\s*\d+", "versionCode = 2", txt)
+            open(gfile, "w").write(txt)
+
+          # 2. Exact applicationId nikaalein
           pkg = "com.aistudio.andamitra.k7h2px"
           for gfile in glob.glob("app/build.gradle*"):
             txt = open(gfile).read()
@@ -39,9 +47,14 @@ jobs:
               pkg = m.group(1)
               break
 
+          # 3. Asli google-services.json check karein (dummy 123456789000 ko block karein)
           with open("app/google-services.json") as f:
-            data = json.load(f)
+            raw = f.read()
+          if "123456789000" in raw or "DummyKey" in raw:
+            print("ERROR: Dummy google-services.json abhi bhi maujood hai! Asli file upload karein.")
+            sys.exit(1)
 
+          data = json.loads(raw)
           for c in data.get("client", []):
             if "client_info" in c and "android_client_info" in c["client_info"]:
               c["client_info"]["android_client_info"]["package_name"] = pkg
@@ -51,18 +64,18 @@ jobs:
 
           with open("app/google-services.json", "w") as f:
             json.dump(data, f, indent=2)
+          print("SUCCESS: Asli Firebase JSON (Project:", data["project_info"]["project_id"], ") aur v1.2 set ho gaya!")
           '
-
-          rm -f debug.keystore
-          keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          echo "=== FINAL SHA-1 FINGERPRINT ==="
-          keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep SHA1
 
           gradle assembleDebug --no-daemon --no-configuration-cache
 
-      - name: Upload Debug APK
+          echo "================ REAL APK SHA-1 (v1.2) ================"
+          keytool -printcert -jarfile app/build/outputs/apk/debug/app-debug.apk | grep SHA1
+          echo "======================================================="
+
+      - name: Upload Debug APK v1.2
         uses: actions/upload-artifact@v4
         with:
-          name: andamitra-debug-apk
+          name: andamitra-v1.2-debug-apk
           path: "/home/runner/work/AndaMitra-/AndaMitra-/app/build/outputs/apk/debug/*.apk"
           
