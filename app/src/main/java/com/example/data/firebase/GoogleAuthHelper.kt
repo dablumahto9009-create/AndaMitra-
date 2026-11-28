@@ -3,16 +3,14 @@ package com.example.data.firebase
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
+import android.os.Bundle
 import android.util.Log
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
-import androidx.credentials.CustomCredential
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.GetCredentialException
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
@@ -67,72 +65,106 @@ fun onGoogleSignInClicked(
     scope: CoroutineScope,
     onAuthCancelled: () -> Unit = {}
 ) {
-    scope.launch {
-        try {
-            val activityContext = context.findActivity() ?: context
+    val activity = context.findActivity()
+    if (activity == null) {
+        onAuthError("Activity not found for sign-in")
+        return
+    }
 
-            // 1. पहले Bottom-Sheet Google ID पॉप-अप (Credential Manager) आज़माएं
-            val result = try {
-                val googleIdOption = GetGoogleIdOption.Builder()
-                    .setFilterByAuthorizedAccounts(false)
-                    .setServerClientId(WEB_CLIENT_ID)
-                    .setAutoSelectEnabled(false)
-                    .build()
+    val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+        .requestIdToken(WEB_CLIENT_ID)
+        .requestEmail()
+        .build()
 
-                val request = GetCredentialRequest.Builder()
-                    .addCredentialOption(googleIdOption)
-                    .build()
+    val googleSignInClient = GoogleSignIn.getClient(activity, gso)
 
-                credentialManager.getCredential(
-                    request = request,
-                    context = activityContext
-                )
-            } catch (firstError: Exception) {
-                // अगर One-Tap में अकाउंट न मिले, तो Sign-In With Google बटन फ्लो चलाएं
-                val signInOption = GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID)
-                    .build()
-
-                val fallbackRequest = GetCredentialRequest.Builder()
-                    .addCredentialOption(signInOption)
-                    .build()
-
-                credentialManager.getCredential(
-                    request = fallbackRequest,
-                    context = activityContext
-                )
-            }
-
-            val credential = result.credential
-            if (credential is CustomCredential &&
-                credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-            ) {
-                val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
-                val firebaseCredential = GoogleAuthProvider.getCredential(googleIdTokenCredential.idToken, null)
-                val authResult = Firebase.auth.signInWithCredential(firebaseCredential).await()
-                val user = authResult.user ?: Firebase.auth.currentUser
-                if (user != null) {
-                    onAuthSuccess(user)
-                } else {
-                    onAuthError("Firebase login succeeded but user is null")
+    // पुराना अटका हुआ सेशन साफ करके नया अकाउंट पिकर खोलें
+    googleSignInClient.signOut().addOnCompleteListener {
+        val signInIntent = googleSignInClient.signInIntent
+        launchSignInFragment(
+            activity = activity,
+            signInIntent = signInIntent,
+            onResult = { resultCode, data ->
+                if (resultCode != Activity.RESULT_OK && data == null) {
+                    onAuthCancelled()
+                    return@launchSignInFragment
                 }
-            } else {
-                onAuthError("Unexpected credential type: ${credential.type}")
+                scope.launch {
+                    try {
+                        val task = GoogleSignIn.getSignedInAccountFromIntent(data)
+                        val account = task.getResult(ApiException::class.java)
+                        val idToken = account?.idToken
+                        if (idToken.isNullOrBlank()) {
+                            onAuthError("Google ID token missing (check SHA-1 & Web Client ID)")
+                            return@launch
+                        }
+                        val firebaseCredential = GoogleAuthProvider.getCredential(idToken, null)
+                        val authResult = Firebase.auth.signInWithCredential(firebaseCredential).await()
+                        val user = authResult.user ?: Firebase.auth.currentUser
+                        if (user != null) {
+                            onAuthSuccess(user)
+                        } else {
+                            onAuthError("Firebase sign-in returned null user")
+                        }
+                    } catch (e: ApiException) {
+                        if (e.statusCode == 12501) { // User cancelled
+                            onAuthCancelled()
+                        } else {
+                            Log.e(TAG, "GoogleSignIn ApiException: ${e.statusCode}", e)
+                            onAuthError("Google Sign-In failed (Code ${e.statusCode}): ${e.localizedMessage}")
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Firebase sign-in failed", e)
+                        onAuthError("Auth failed: ${e.localizedMessage ?: e.javaClass.simpleName}")
+                    }
+                }
             }
-        } catch (e: GetCredentialCancellationException) {
-            // अगर MIUI ने पॉप-अप बंद किया हो, तो जांचें कि क्या यूज़र पहले से लॉगिन हो चुका है
-            val currentUser = Firebase.auth.currentUser
-            if (currentUser != null) {
-                onAuthSuccess(currentUser)
-            } else {
-                onAuthCancelled()
-                onAuthError("Google popup cancelled by system (${e.errorMessage ?: "please try again"})")
-            }
-        } catch (e: GetCredentialException) {
-            Log.e(TAG, "Google Sign-In failed", e)
-            onAuthError("Google Sign-In Error (${e.type}): ${e.errorMessage ?: e.localizedMessage}")
-        } catch (e: Exception) {
-            Log.e(TAG, "Firebase sign-in failed", e)
-            onAuthError("Auth Error: ${e.localizedMessage ?: e.javaClass.simpleName}")
+        )
+    }
+}
+
+@Suppress("DEPRECATION")
+private fun launchSignInFragment(
+    activity: Activity,
+    signInIntent: Intent,
+    onResult: (Int, Intent?) -> Unit
+) {
+    val fm = activity.fragmentManager
+    val existing = fm.findFragmentByTag("google_signin_helper")
+    if (existing != null) {
+        fm.beginTransaction().remove(existing).commitAllowingStateLoss()
+    }
+    val fragment = GoogleSignInCallbackFragment().apply {
+        this.pendingIntent = signInIntent
+        this.callback = onResult
+    }
+    fm.beginTransaction()
+        .add(fragment, "google_signin_helper")
+        .commitAllowingStateLoss()
+}
+
+@Suppress("DEPRECATION")
+class GoogleSignInCallbackFragment : android.app.Fragment() {
+    var pendingIntent: Intent? = null
+    var callback: ((Int, Intent?) -> Unit)? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val intent = pendingIntent
+        if (intent != null) {
+            startActivityForResult(intent, 9001)
+        } else {
+            fragmentManager?.beginTransaction()?.remove(this)?.commitAllowingStateLoss()
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 9001) {
+            callback?.invoke(resultCode, data)
+            callback = null
+            fragmentManager?.beginTransaction()?.remove(this)?.commitAllowingStateLoss()
         }
     }
 }
