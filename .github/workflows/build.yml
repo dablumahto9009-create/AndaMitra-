@@ -1,4 +1,4 @@
-name: Build Android APK v1.2
+name: Build Signed Release APK v1.2
 
 on:
   push:
@@ -23,22 +23,29 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Build Debug APK v1.2
+      - name: Build Signed Release APK
+        env:
+          KEYSTORE_PATH: /home/runner/work/AndaMitra-/AndaMitra-/my-upload-key.jks
+          STORE_PASSWORD: AndaMitra2026Release
+          KEY_PASSWORD: AndaMitra2026Release
         run: |
           cd "/home/runner/work/AndaMitra-/AndaMitra-"
 
-          rm -f debug.keystore
-          keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          if [ ! -f my-upload-key.jks ]; then
+            keytool -genkey -v -keystore my-upload-key.jks -storepass "$STORE_PASSWORD" -alias upload -keypass "$KEY_PASSWORD" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AndaMitra,O=Jagdamb,C=IN"
+          fi
 
-          gradle assembleDebug --no-daemon --no-configuration-cache
+          gradle assembleRelease --no-daemon --no-configuration-cache
 
-          echo "================ REAL APK SHA-1 ================"
-          keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:"
-          echo "================================================"
+          echo "================ RELEASE APK SHA-1 & SHA-256 ================"
+          keytool -list -v -keystore my-upload-key.jks -alias upload -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" | grep -E "SHA1:|SHA256:"
+          echo "============================================================="
 
-      - name: Upload Debug APK v1.2
+      - name: Upload Release APK & Keystore
         uses: actions/upload-artifact@v4
         with:
-          name: andamitra-v1.2-debug-apk
-          path: "/home/runner/work/AndaMitra-/AndaMitra-/app/build/outputs/apk/debug/*.apk"
-          
+          name: andamitra-v1.2-release-package
+          path: |
+            /home/runner/work/AndaMitra-/AndaMitra-/app/build/outputs/apk/release/*.apk
+            /home/runner/work/AndaMitra-/AndaMitra-/my-upload-key.jks
+            
