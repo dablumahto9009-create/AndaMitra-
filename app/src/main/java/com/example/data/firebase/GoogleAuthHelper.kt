@@ -1,6 +1,8 @@
 package com.example.data.firebase
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.util.Log
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
@@ -26,6 +28,12 @@ import kotlinx.coroutines.withContext
 
 private const val TAG = "Auth"
 private const val WEB_CLIENT_ID = "481372779953-1rk3e7hvmiikp95a12glrjp55fucohbf.apps.googleusercontent.com"
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
 
 fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
     val listener = FirebaseAuth.AuthStateListener { auth ->
@@ -60,6 +68,7 @@ fun onGoogleSignInClicked(
 ) {
     scope.launch {
         try {
+            val activityContext = context.findActivity() ?: context
             val signInWithGoogleOption = GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID)
                 .build()
 
@@ -69,7 +78,7 @@ fun onGoogleSignInClicked(
 
             val result = credentialManager.getCredential(
                 request = request,
-                context = context
+                context = activityContext
             )
 
             val credential = result.credential
@@ -79,18 +88,23 @@ fun onGoogleSignInClicked(
                 val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
                 val firebaseCredential = GoogleAuthProvider.getCredential(googleIdTokenCredential.idToken, null)
                 val authResult = Firebase.auth.signInWithCredential(firebaseCredential).await()
-                onAuthSuccess(authResult.user)
+                val user = authResult.user
+                if (user != null) {
+                    onAuthSuccess(user)
+                } else {
+                    onAuthError("Firebase user returned null")
+                }
             } else {
-                onAuthError("Unexpected credential type")
+                onAuthError("Unexpected credential type: ${credential.type}")
             }
         } catch (e: GetCredentialCancellationException) {
             onAuthCancelled()
         } catch (e: GetCredentialException) {
             Log.e(TAG, "Google Sign-In failed", e)
-            onAuthError(e.errorMessage?.toString() ?: e.localizedMessage ?: "Sign in failed")
+            onAuthError("Credential Error (${e.type}): ${e.errorMessage ?: e.localizedMessage}")
         } catch (e: Exception) {
             Log.e(TAG, "Firebase sign-in failed", e)
-            onAuthError(e.localizedMessage ?: "Sign in failed")
+            onAuthError("Firebase Error: ${e.localizedMessage ?: e.javaClass.simpleName}")
         }
     }
 }
